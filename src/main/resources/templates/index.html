@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event API Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:20px;min-height:100vh;color:#333;}
+        .container{max-width:1200px;margin:0 auto;}
+        .header{background:white;padding:30px;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,0.2);margin-bottom:20px;text-align:center;}
+        .header h1{color:#667eea;margin-bottom:10px;}
+        .config{background:white;padding:20px;border-radius:10px;margin-bottom:20px;box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+        .config label{display:block;margin-bottom:5px;font-weight:600;}
+        .config input{width:100%;padding:10px;border:2px solid #ddd;border-radius:5px;font-size:14px;}
+        .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        @media(max-width:768px){.grid{grid-template-columns:1fr;}}
+        .panel{background:white;padding:25px;border-radius:12px;box-shadow:0 5px 15px rgba(0,0,0,0.1);}
+        .panel h2{color:#667eea;margin-bottom:20px;border-bottom:2px solid #667eea;padding-bottom:10px;}
+        .form-group{margin-bottom:15px;}
+        .form-group label{display:block;margin-bottom:5px;font-weight:600;color:#555;}
+        .form-group input,.form-group select,.form-group textarea{width:100%;padding:10px;border:2px solid #ddd;border-radius:5px;font-size:14px;transition:border-color 0.3s;}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#667eea;}
+        .btn{padding:12px 25px;border:none;border-radius:5px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.3s;margin-right:10px;margin-bottom:10px;}
+        .btn-primary{background:#667eea;color:white;}
+        .btn-primary:hover{background:#5568d3;}
+        .btn-success{background:#48bb78;color:white;}
+        .btn-success:hover{background:#38a169;}
+        .btn-danger{background:#f56565;color:white;}
+        .btn-danger:hover{background:#e53e3e;}
+        .btn-info{background:#4299e1;color:white;}
+        .btn-info:hover{background:#3182ce;}
+        .response{background:#1a202c;color:#68d391;padding:15px;border-radius:5px;margin-top:10px;font-family:'Courier New',monospace;font-size:13px;line-height:1.5;display:none;}
+        .events-list{margin-top:20px;}
+        .event-card{background:#f7fafc;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 4px 10px rgba(0,0,0,0.08);transition:transform 0.2s, box-shadow 0.2s;}
+        .event-card:hover{transform:translateY(-3px);box-shadow:0 6px 15px rgba(0,0,0,0.15);}
+        .event-card h3{color:#2d3748;margin-bottom:10px;}
+        .event-card p{color:#555;font-size:14px;margin:5px 0;}
+        .badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;margin-top:10px;color:white;}
+        .badge-UPCOMING{background:#3182ce;}
+        .badge-ONGOING{background:#38a169;}
+        .badge-COMPLETED{background:#718096;}
+        .badge-CANCELLED{background:#e53e3e;}
+        .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-top:20px;}
+        .stat-card{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;padding:20px;border-radius:12px;text-align:center;}
+        .stat-card h4{font-size:28px;margin-bottom:5px;}
+        .stat-card p{font-size:14px;opacity:0.9;}
+        .loading{text-align:center;padding:20px;color:#667eea;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎯 Event API Dashboard</h1>
+        <p>Test & Monitor Event Management API</p>
+    </div>
+
+    <div class="config">
+        <label for="apiUrl">API URL:</label>
+        <input type="text" id="apiUrl" value="http://localhost:8080/api/events">
+    </div>
+
+    <div class="grid">
+        <!-- CREATE EVENT -->
+        <div class="panel">
+            <h2>➕ Create Event</h2>
+            <div class="form-group"><label>Nama Event *</label><input type="text" id="title"></div>
+            <div class="form-group"><label>Tanggal *</label><input type="date" id="date"></div>
+            <div class="form-group"><label>Waktu *</label><input type="time" id="time"></div>
+            <div class="form-group"><label>Lokasi *</label><input type="text" id="location"></div>
+            <div class="form-group"><label>Deskripsi</label><textarea id="description" rows="3"></textarea></div>
+            <div class="form-group"><label>Kapasitas</label><input type="number" id="capacity"></div>
+            <div class="form-group"><label>Status *</label>
+                <select id="status">
+                    <option value="UPCOMING">Akan Datang</option>
+                    <option value="ONGOING">Sedang Berlangsung</option>
+                    <option value="COMPLETED">Selesai</option>
+                    <option value="CANCELLED">Dibatalkan</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-success" onclick="createNewEvent()">✅ Create Event</button>
+            <button type="button" class="btn btn-primary" onclick="clearForm()">🔄 Clear Form</button>
+            <div id="createResponse" class="response"><pre id="createResponseText"></pre></div>
+        </div>
+
+        <!-- QUICK ACTIONS -->
+        <div class="panel">
+            <h2>🔧 Quick Actions</h2>
+            <h3>Get All Events</h3>
+            <button type="button" class="btn btn-primary" onclick="getAllEvents()">📋 Refresh Events</button>
+            <button type="button" class="btn btn-info" onclick="getStatistics()">📊 Refresh Stats</button>
+
+            <h3>Get Event by ID</h3>
+            <div class="form-group"><input type="text" id="getEventId" placeholder="Event ID"></div>
+            <button type="button" class="btn btn-primary" onclick="getEventById()">🔍 Get Event</button>
+
+            <h3>Update Event</h3>
+            <div class="form-group"><input type="text" id="updateEventId" placeholder="Event ID"></div>
+            <button type="button" class="btn btn-info" onclick="loadEventForUpdate()">📝 Load for Update</button>
+            <button type="button" class="btn btn-success" onclick="updateEvent()">💾 Update Event</button>
+
+            <h3>Delete Event</h3>
+            <div class="form-group"><input type="text" id="deleteEventId" placeholder="Event ID"></div>
+            <button type="button" class="btn btn-danger" onclick="deleteEvent()">🗑️ Delete Event</button>
+
+            <div id="actionResponse" class="response"><pre id="actionResponseText"></pre></div>
+        </div>
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="panel" style="margin-top:20px;">
+        <h2>📊 Statistics</h2>
+        <div class="stats" id="statsContainer"></div>
+    </div>
+
+    <!-- EVENTS LIST -->
+    <div class="panel" style="margin-top:20px;">
+        <h2>📋 Events List</h2>
+        <div id="eventsList" class="events-list"></div>
+    </div>
+</div>
+
+<script>
+    const getApiUrl = ()=>document.getElementById('apiUrl').value;
+    const showResponse=(id,data)=>{const el=document.getElementById(id);const textEl=document.getElementById(id+'Text');textEl.textContent=JSON.stringify(data,null,2);el.style.display='block';}
+    const clearForm=()=>{['title','date','time','location','description','capacity','status'].forEach(id=>document.getElementById(id).value='');document.getElementById('status').value='UPCOMING';}
+
+    // API Helper
+    async function apiRequest(url, method='GET', data=null){
+        const opts = {method, headers:{'Content-Type':'application/json'}};
+        if(data) opts.body = JSON.stringify(data);
+        const response = await fetch(url, opts);
+        const result = await response.json();
+        return {response,result};
+    }
+
+    // CREATE
+    async function createNewEvent(){
+        const data={
+            title:document.getElementById('title').value,
+            date:document.getElementById('date').value,
+            time:document.getElementById('time').value,
+            location:document.getElementById('location').value,
+            description:document.getElementById('description').value||null,
+            capacity:document.getElementById('capacity').value?parseInt(document.getElementById('capacity').value):null,
+            status:document.getElementById('status').value
+        };
+        if(!data.title||!data.date||!data.time||!data.location||!data.status){alert('Semua field wajib diisi!'); return;}
+        try{
+            const {response,result} = await apiRequest(getApiUrl(),'POST',data);
+            showResponse('createResponse',result);
+            if(response.ok){alert('✅ Event berhasil dibuat!');clearForm();getAllEvents();getStatistics();}
+        }catch(e){showResponse('createResponse',{error:e.message});}
+    }
+
+    // GET EVENTS
+    async function getAllEvents(){
+        const listEl=document.getElementById('eventsList');
+        listEl.innerHTML='<div class="loading">⏳ Loading...</div>';
+        try{
+            const {result} = await apiRequest(getApiUrl());
+            if(result.length>0){
+                listEl.innerHTML=result.map(e=>`<div class="event-card">
+                    <h3>${e.title}</h3>
+                    <p>🆔 ID: ${e.id}</p>
+                    <p>📅 ${e.date} | ⏰ ${e.time}</p>
+                    <p>📍 ${e.location}</p>
+                    ${e.description?`<p>📝 ${e.description}</p>`:''}
+                    ${e.capacity?`<p>👥 Kapasitas: ${e.capacity} orang</p>`:''}
+                    <span class="badge badge-${e.status}">${e.status}</span>
+                </div>`).join('');
+            }else listEl.innerHTML='<p style="text-align:center;color:#999;">Tidak ada event</p>';
+        }catch(e){listEl.innerHTML=`<p style="color:red;">Error: ${e.message}</p>`;}
+    }
+
+    // GET BY ID
+    async function getEventById(){const id=document.getElementById('getEventId').value;if(!id){alert('Masukkan Event ID!');return;}try{const {result} = await apiRequest(`${getApiUrl()}/${id}`);showResponse('actionResponse',result);}catch(e){showResponse('actionResponse',{error:e.message});}}
+
+    // LOAD FOR UPDATE
+    async function loadEventForUpdate(){const id=document.getElementById('updateEventId').value;if(!id){alert('Masukkan Event ID!');return;}try{const {result:event} = await apiRequest(`${getApiUrl()}/${id}`);['title','date','time','location','description','capacity','status'].forEach(f=>document.getElementById(f).value=event[f]||'');document.getElementById('status').value=event.status;alert('✅ Event loaded! Edit dan klik Update Event');}catch(e){alert('Error:'+e.message);}}
+
+    // UPDATE
+    async function updateEvent(){
+        const id=document.getElementById('updateEventId').value;if(!id){alert('Masukkan Event ID!');return;}
+        const data={title:document.getElementById('title').value,date:document.getElementById('date').value,time:document.getElementById('time').value,location:document.getElementById('location').value,description:document.getElementById('description').value||null,capacity:document.getElementById('capacity').value?parseInt(document.getElementById('capacity').value):null,status:document.getElementById('status').value};
+        try{const {response,result} = await apiRequest(`${getApiUrl()}/${id}`,'PUT',data);showResponse('actionResponse',result);if(response.ok){getAllEvents();getStatistics();}}catch(e){showResponse('actionResponse',{error:e.message});}
+    }
+
+    // DELETE
+    async function deleteEvent(){const id=document.getElementById('deleteEventId').value;if(!id){alert('Masukkan Event ID!');return;}if(!confirm('Yakin ingin menghapus event ini?')) return;try{const {response,result} = await apiRequest(`${getApiUrl()}/${id}`,'DELETE');showResponse('actionResponse',result);if(response.ok){getAllEvents();getStatistics();}}catch(e){showResponse('actionResponse',{error:e.message});}}
+
+    // STATISTICS
+    async function getStatistics(){
+        const container=document.getElementById('statsContainer');container.innerHTML='<div class="loading">⏳ Loading...</div>';
+        try{
+            const {result:events} = await apiRequest(getApiUrl());
+            const total=events.length, upcoming=events.filter(e=>e.status==='UPCOMING').length, ongoing=events.filter(e=>e.status==='ONGOING').length, completed=events.filter(e=>e.status==='COMPLETED').length, cancelled=events.filter(e=>e.status==='CANCELLED').length;
+            container.innerHTML=`<div class="stat-card"><h4>${total}</h4><p>Total Events</p></div>
+            <div class="stat-card"><h4>${upcoming}</h4><p>Akan Datang</p></div>
+            <div class="stat-card"><h4>${ongoing}</h4><p>Berlangsung</p></div>
+            <div class="stat-card"><h4>${completed}</h4><p>Selesai</p></div>
+            <div class="stat-card"><h4>${cancelled}</h4><p>Dibatalkan</p></div>`;
+        }catch(e){container.innerHTML=`<p style="color:red;">Error: ${e.message}</p>`;}
+    }
+
+    window.onload=function(){getAllEvents();getStatistics();}
+</script>
+</body>
+</html>
